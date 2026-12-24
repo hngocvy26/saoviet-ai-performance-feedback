@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Performance Feedback Assistant</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a56db;
+      --primary-hover: #1544ad;
+      --success: #0f766e;
+      --danger: #b91c1c;
+      --warn-bg: #fffbeb;
+      --warn-border: #fcd34d;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .header { background: var(--card); border-radius: 12px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .header h1 { margin: 0; font-size: 20px; color: var(--primary); }
+    .header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .card h2 { margin: 0 0 14px; font-size: 16px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
+    input[readonly], select:disabled { background: #f8fafc; color: #374151; }
+    textarea { min-height: 90px; resize: vertical; }
+    .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .preset-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 4px; }
+    button { border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled, .btn-success:disabled, .btn-outline:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); font-size: 13px; padding: 8px 12px; }
+    .btn-success { background: var(--success); color: #fff; }
+    .alert { padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-top: 12px; display: none; }
+    .alert-error { background: #fee2e2; color: var(--danger); border: 1px solid #fca5a5; }
+    .alert-ok { background: #ccfbf1; color: var(--success); border: 1px solid #5eead4; }
+    .score-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center; }
+    .stat .val { font-size: 20px; font-weight: 700; color: var(--primary); }
+    .stat .lbl { font-size: 12px; color: var(--muted); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e0e7ff; color: var(--primary); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .bias-box { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--warn-bg); border: 1px solid var(--warn-border); font-size: 13px; }
+    .bias-box.safe { background: #f0fdf4; border-color: #86efac; }
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-top: 14px; }
+    .sub-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
+    .sub-card h3 { margin: 0 0 8px; font-size: 14px; color: var(--primary); }
+    .sub-card ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    th { background: #f8fafc; border-bottom: 2px solid #e5e7eb; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>AI Performance Feedback Assistant</h1>
+        <p>Trợ lý AI hỗ trợ đánh giá và phản hồi hiệu suất nhân viên – Sao Việt Digital</p>
+      </div>
+      <div>
+        <span class="badge" id="roleBadge">Chưa đăng nhập</span>
+      </div>
+    </div>
+
+    <!-- Bước 0: Đăng nhập theo tab Users -->
+    <div class="card" id="loginCard">
+      <h2>0. Đăng nhập hệ thống (Quản lý phòng ban & HR)</h2>
+      <div class="grid">
+        <div>
+          <label for="loginEmail">Email nội bộ</label>
+          <input id="loginEmail" type="email" placeholder="VD: ql.kinhdoanh@saoviet.vn hoặc hr@saoviet.vn" />
+        </div>
+        <div>
+          <label for="loginPin">Mã PIN (nếu có)</label>
+          <input id="loginPin" type="password" inputmode="numeric" placeholder="VD: 1111" />
+        </div>
+      </div>
+      <div class="actions no-print">
+        <button id="btnLogin" type="button" class="btn-primary" onclick="handleLogin()">Đăng nhập</button>
+        <button type="button" class="btn-outline" onclick="logoutUser()">Đăng xuất</button>
+      </div>
+      <div class="hint" id="loginHint">Đăng nhập bằng Email & Mã PIN trong tab Users (nếu chưa có tab Users, hệ thống tự mở chế độ tạm để test).</div>
+    </div>
+
+    <!-- Bước 1: Vai trò, Phòng ban & Nhân viên -->
+    <div class="card">
+      <h2>1. Vai trò & Chọn nhân viên đánh giá</h2>
+      <div class="grid">
+        <div>
+          <label for="userRole">Vai trò phiên làm việc</label>
+          <select id="userRole" disabled onchange="syncRoleActionButtons()">
+            <option value="Quản lý trực tiếp">Quản lý trực tiếp</option>
+            <option value="HR">HR</option>
+          </select>
+        </div>
+        <div>
+          <label for="department">Phòng ban</label>
+          <select id="department" disabled onchange="onDepartmentChange()">
+            <option value="">-- Đăng nhập trước --</option>
+          </select>
+        </div>
+        <div>
+          <label for="employeeName">Tên nhân viên</label>
+          <select id="employeeName" disabled onchange="onEmployeeChange()">
+            <option value="">-- Chọn phòng ban trước --</option>
+          </select>
+        </div>
+        <div>
+          <label for="role">Vị trí công việc</label>
+          <input id="role" type="text" readonly placeholder="Tự động điền theo nhân viên" />
+        </div>
+      </div>
+      <div class="hint" id="empCountHint">Chưa đồng bộ danh sách nhân viên.</div>
+    </div>
+
+    <!-- Bước 2: Nhập chỉ tiêu KPI, tiêu chí & Giọng văn -->
+    <div class="card" id="evalFormCard">
+      <h2>2. Nhập chỉ tiêu KPI, tiêu chí (0–100%) & Giọng văn AI</h2>
+      <div class="preset-bar no-print">
+        <span class="preset-label">Điền nhanh số liệu mẫu (Test):</span>
+        <button type="button" class="btn-outline" onclick="loadPreset('TH1')">TH1: Xuất sắc</button>
+        <button type="button" class="btn-outline" onclick="loadPreset('TH2')">TH2: Đạt</button>
+        <button type="button" class="btn-outline" onclick="loadPreset('TH3')">TH3: Cần cải thiện</button>
+        <button type="button" class="btn-outline" onclick="loadPreset('TH4')">TH4: Thiếu dữ liệu</button>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="kpiTarget">Chỉ tiêu KPI (40%)</label>
+          <input id="kpiTarget" type="number" step="any" placeholder="VD: 500" />
+        </div>
+        <div>
+          <label for="kpiActual">Thực tế KPI</label>
+          <input id="kpiActual" type="number" step="any" placeholder="VD: 550" />
+        </div>
+        <div>
+          <label for="quality">Chất lượng công việc (25%)</label>
+          <input id="quality" type="number" min="0" max="100" placeholder="0–100" />
+        </div>
+        <div>
+          <label for="timeliness">Tiến độ công việc (20%)</label>
+          <input id="timeliness" type="number" min="0" max="100" placeholder="0–100" />
+        </div>
+        <div>
+          <label for="teamwork">Làm việc nhóm (15%)</label>
+          <input id="teamwork" type="number" min="0" max="100" placeholder="0–100" />
+        </div>
+        <div>
+          <label for="tone">Giọng văn phản hồi AI</label>
+          <select id="tone">
+            <option value="constructive">Xây dựng / Khéo léo</option>
+            <option value="encouraging">Khích lệ / Ghi nhận</option>
+            <option value="direct_pip">Thẳng thắn / Rõ ràng (PIP)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <label for="managerNotes">Ghi chú thô / Dẫn chứng của quản lý</label>
+        <textarea id="managerNotes" placeholder="VD: hay trễ deadline, code tốt nhưng ít giao tiếp với team..."></textarea>
+      </div>
+      <div class="actions no-print">
+        <button id="btnSubmit" class="btn-primary" disabled onclick="submitEvaluation()">Tính điểm & Tạo phản hồi AI</button>
+        <button type="button" class="btn-outline" onclick="clearForm()">Xóa trắng / Nhập mới</button>
+      </div>
+      <div id="alertBox" class="alert"></div>
+    </div>
+
+    <!-- Bước 3: Kết quả, Kiểm duyệt thiên kiến, Kế hoạch & Phê duyệt -->
+    <div class="card" id="resultCard" style="display:none;">
+      <h2>3. Kết quả tính điểm & Bản nháp phản hồi AI (SBI)</h2>
+      <div class="score-box">
+        <div class="stat"><div class="val" id="resKpi">-</div><div class="lbl">Điểm KPI (40%)</div></div>
+        <div class="stat"><div class="val" id="resTotal">-</div><div class="lbl">Tổng điểm</div></div>
+        <div class="stat"><div class="val" id="resRating">-</div><div class="lbl">Xếp loại</div></div>
+        <div class="stat"><div class="val" id="resStatus" style="font-size:16px;">Chờ duyệt</div><div class="lbl">Trạng thái (<span id="resId">-</span>)</div></div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <label for="aiFeedback">Nội dung phản hồi SBI (Quản lý / HR có thể chỉnh sửa trước khi duyệt)</label>
+        <textarea id="aiFeedback" style="min-height: 220px;"></textarea>
+      </div>
+
+      <div class="actions no-print">
+        <button id="btnRewrite" type="button" class="btn-outline" onclick="rewriteTone()">Viết lại theo giọng văn</button>
+        <button id="btnBias" type="button" class="btn-outline" onclick="checkBias()">Kiểm tra thiên kiến</button>
+        <button id="btnSendHr" type="button" class="btn-primary" onclick="sendToHrReview()">Gửi chờ duyệt HR</button>
+        <button id="btnApprove" type="button" class="btn-success" onclick="approveFeedback()">Duyệt & Mở khóa báo cáo</button>
+        <button id="btnExportPdf" type="button" class="btn-outline" disabled onclick="exportApprovedReport()">🔒 In / Xuất PDF báo cáo</button>
+      </div>
+
+      <div id="biasBox" class="bias-box" style="display:none;"></div>
+
+      <div class="sub-grid">
+        <div class="sub-card">
+          <h3>Kế hoạch hành động (Quý tới)</h3>
+          <ul id="actionPlanList"></ul>
+        </div>
+        <div class="sub-card">
+          <h3>OKRs / Chỉ số đo lường</h3>
+          <ul id="okrsList"></ul>
+        </div>
+        <div class="sub-card">
+          <h3>IDP (Kỹ năng & Khóa học)</h3>
+          <ul id="idpList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bước 4: Bộ lọc & Theo dõi kết quả dành cho HR -->
+    <div class="card" id="hrTrackerCard" style="display:none;">
+      <h2>4. Bộ lọc & Theo dõi kết quả đánh giá (HR)</h2>
+      <div class="score-box" style="margin-bottom:14px;">
+        <div class="stat"><div class="val" id="hrStatCount">0</div><div class="lbl">Bản ghi lọc được</div></div>
+        <div class="stat"><div class="val" id="hrStatAvg">-</div><div class="lbl">Điểm TB</div></div>
+        <div class="stat"><div class="val" id="hrStatApproved">0%</div><div class="lbl">Tỷ lệ đã duyệt</div></div>
+        <div class="stat"><div class="val" id="hrStatLow">0</div><div class="lbl">Cần cải thiện</div></div>
+      </div>
+      <div class="grid">
+        <div>
+          <label for="hrFilterDept">Phòng ban</label>
+          <select id="hrFilterDept" onchange="applyHrFilters()"><option value="">Tất cả phòng ban</option></select>
+        </div>
+        <div>
+          <label for="hrFilterRating">Xếp loại</label>
+          <select id="hrFilterRating" onchange="applyHrFilters()">
+            <option value="">Tất cả xếp loại</option>
+            <option value="Xuất sắc">Xuất sắc</option>
+            <option value="Tốt">Tốt</option>
+            <option value="Đạt">Đạt</option>
+            <option value="Cần cải thiện">Cần cải thiện</option>
+          </select>
+        </div>
+        <div>
+          <label for="hrFilterStatus">Trạng thái</label>
+          <select id="hrFilterStatus" onchange="applyHrFilters()">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Chờ duyệt">Chờ duyệt</option>
+            <option value="Đã duyệt">Đã duyệt</option>
+          </select>
+        </div>
+        <div>
+          <label for="hrFilterSearch">Tìm tên / Mã đánh giá</label>
+          <input id="hrFilterSearch" type="text" placeholder="VD: EV-..., Nguyễn Văn A" oninput="applyHrFilters()" />
+        </div>
+      </div>
+      <div class="actions no-print">
+        <button type="button" class="btn-outline" onclick="loadHrEvaluations()">Tải lại dữ liệu</button>
+        <button type="button" class="btn-outline" onclick="resetHrFilters()">Xóa bộ lọc</button>
+        <button type="button" class="btn-outline" onclick="exportHrCsv()">Xuất CSV đang lọc</button>
+      </div>
+      <div style="overflow-x:auto; margin-top:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Phòng ban</th>
+              <th>Nhân viên</th>
+              <th>Tổng điểm</th>
+              <th>Xếp loại</th>
+              <th>Trạng thái</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="hrTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let CURRENT_USER = null;
+    let ALL_EMPLOYEES = [];
+    let CURRENT_RECORD_ID = '';
+    let CURRENT_STATUS = 'Chờ duyệt';
+    let HR_ROWS = [];
+    let HR_FILTERED = [];
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showAlert(msg, isError) {
+      const box = document.getElementById('alertBox');
+      box.textContent = msg;
+      box.className = 'alert ' + (isError ? 'alert-error' : 'alert-ok');
+      box.style.display = 'block';
+    }
+
+    function updateRoleBadge() {
+      const badge = document.getElementById('roleBadge');
+      if (!CURRENT_USER) {
+        badge.textContent = 'Chưa đăng nhập';
+        return;
+      }
+      const deptText = CURRENT_USER.department === '*' ? '5 phòng ban' : (CURRENT_USER.department || 'Chưa gán');
+      badge.textContent = `${CURRENT_USER.role} | ${deptText}`;
+    }
+
+    function handleLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const pin = document.getElementById('loginPin').value.trim();
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      btn.textContent = 'Đang xác thực...';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Đăng nhập';
+          if (!res || !res.ok || !res.user) {
+            showAlert((res && res.error) || 'Đăng nhập thất bại.', true);
+            return;
+          }
+          CURRENT_USER = res.user;
+          applyLoggedInUser();
+          showAlert(`Xin chào ${CURRENT_USER.name} (${CURRENT_USER.role}).`, false);
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Đăng nhập';
+          showAlert('Lỗi đăng nhập: ' + err.message, true);
+        })
+        .loginUser({ email, pin });
+    }
+
+    function logoutUser() {
+      CURRENT_USER = null;
+      CURRENT_RECORD_ID = '';
+      CURRENT_STATUS = 'Chờ duyệt';
+      document.getElementById('loginPin').value = '';
+      document.getElementById('department').disabled = true;
+      document.getElementById('employeeName').disabled = true;
+      document.getElementById('btnSubmit').disabled = true;
+      document.getElementById('resultCard').style.display = 'none';
+      document.getElementById('hrTrackerCard').style.display = 'none';
+      document.getElementById('loginHint').textContent = 'Đã đăng xuất. Vui lòng đăng nhập lại.';
+      updateRoleBadge();
+    }
+
+    function applyLoggedInUser() {
+      if (!CURRENT_USER) return;
+      document.getElementById('userRole').value = CURRENT_USER.role;
+      updateRoleBadge();
+      document.getElementById('loginHint').textContent =
+        `Đang đăng nhập: ${CURRENT_USER.name} (${CURRENT_USER.email || 'PIN'})`;
+
+      google.script.run
+        .withSuccessHandler(list => {
+          ALL_EMPLOYEES = Array.isArray(list) ? list : [];
+          const deptSelect = document.getElementById('department');
+          const empSelect = document.getElementById('employeeName');
+          const depts = [...new Set(ALL_EMPLOYEES.map(e => e.department).filter(Boolean))].sort();
+
+          if (CURRENT_USER.role !== 'HR') {
+            const lockedDept = depts[0] || CURRENT_USER.department || '';
+            deptSelect.innerHTML = lockedDept
+              ? `<option value="${escapeHtml(lockedDept)}">${escapeHtml(lockedDept)}</option>`
+              : '<option value="">-- Không có phòng ban khớp --</option>';
+            deptSelect.value = lockedDept;
+            deptSelect.disabled = true;
+            onDepartmentChange();
+          } else {
+            deptSelect.innerHTML = '<option value="">-- Chọn phòng ban --</option>' +
+              depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+            deptSelect.disabled = false;
+            empSelect.innerHTML = '<option value="">-- Chọn phòng ban trước --</option>';
+            empSelect.disabled = true;
+          }
+
+          document.getElementById('btnSubmit').disabled = ALL_EMPLOYEES.length === 0;
+          document.getElementById('empCountHint').textContent = ALL_EMPLOYEES.length
+            ? `Đã tải ${ALL_EMPLOYEES.length} nhân sự thuộc ${depts.length} phòng ban.`
+            : `Không tìm thấy nhân sự khớp phòng ban "${CURRENT_USER.department || ''}" trong tab Employees.`;
+          syncRoleActionButtons();
+        })
+        .withFailureHandler(err => showAlert('Lỗi tải nhân viên: ' + err.message, true))
+        .getEmployeesForUser(CURRENT_USER);
+    }
+
+    function onDepartmentChange() {
+      const dept = document.getElementById('department').value;
+      const empSelect = document.getElementById('employeeName');
+      document.getElementById('role').value = '';
+      document.getElementById('kpiTarget').value = '';
+
+      if (!dept) {
+        empSelect.innerHTML = '<option value="">-- Chọn phòng ban trước --</option>';
+        empSelect.disabled = true;
+        return;
+      }
+
+      const filtered = ALL_EMPLOYEES.filter(e => e.department === dept);
+      empSelect.innerHTML = '<option value="">-- Chọn nhân viên --</option>';
+      filtered.forEach(e => {
+        const opt = document.createElement('option');
+        opt.value = e.name;
+        opt.textContent = `${e.id ? e.id + ' - ' : ''}${e.name}`;
+        empSelect.appendChild(opt);
+      });
+      empSelect.disabled = filtered.length === 0;
+    }
+
+    function onEmployeeChange() {
+      const dept = document.getElementById('department').value;
+      const name = document.getElementById('employeeName').value;
+      const emp = ALL_EMPLOYEES.find(e => e.department === dept && e.name === name);
+      if (emp) {
+        document.getElementById('role').value = emp.role || '';
+        if (emp.kpiTarget !== '') document.getElementById('kpiTarget').value = emp.kpiTarget;
+      } else {
+        document.getElementById('role').value = '';
+      }
+    }
+
+    function loadPreset(code) {
+      const map = {
+        TH1: { target: 500, actual: 550, q: 92, t: 90, g: 90, tone: 'encouraging', notes: 'Vượt chỉ tiêu doanh số (550/500), bám sát khách hàng tái ký, hỗ trợ tốt đồng đội.' },
+        TH2: { target: 200, actual: 150, q: 78, t: 65, g: 85, tone: 'constructive', notes: 'Chất lượng công việc tốt nhưng bàn giao trễ hạn dẫn đến hụt chỉ tiêu (150/200).' },
+        TH3: { target: 10, actual: 5, q: 55, t: 60, g: 70, tone: 'direct_pip', notes: 'Hoàn thành 5/10 đầu việc đúng hạn, cần cải thiện tốc độ xử lý và phối hợp.' },
+        TH4: { target: 500, actual: 450, q: '', t: 80, g: 85, tone: 'constructive', notes: 'Thiếu điểm Chất lượng công việc để kiểm thử cảnh báo.' }
+      };
+      const p = map[code];
+      document.getElementById('kpiTarget').value = p.target;
+      document.getElementById('kpiActual').value = p.actual;
+      document.getElementById('quality').value = p.q;
+      document.getElementById('timeliness').value = p.t;
+      document.getElementById('teamwork').value = p.g;
+      document.getElementById('tone').value = p.tone;
+      document.getElementById('managerNotes').value = p.notes;
+      document.getElementById('alertBox').style.display = 'none';
+      document.getElementById('resultCard').style.display = 'none';
+    }
+
+    function clearForm() {
+      if (!CURRENT_USER || CURRENT_USER.role === 'HR') {
+        document.getElementById('department').value = '';
+        onDepartmentChange();
+      } else {
+        document.getElementById('employeeName').value = '';
+        document.getElementById('role').value = '';
+      }
+      ['kpiTarget', 'kpiActual', 'quality', 'timeliness', 'teamwork', 'managerNotes', 'aiFeedback'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      CURRENT_RECORD_ID = '';
+      CURRENT_STATUS = 'Chờ duyệt';
+      document.getElementById('alertBox').style.display = 'none';
+      document.getElementById('resultCard').style.display = 'none';
+      document.getElementById('biasBox').style.display = 'none';
+    }
+
+    function renderList(elId, arr) {
+      const ul = document.getElementById(elId);
+      const items = Array.isArray(arr) && arr.length ? arr : ['Chưa có đề xuất chi tiết.'];
+      ul.innerHTML = items.map(item => `<li>${escapeHtml(item)}</li>`).join('');
+    }
+
+    function renderBias(bias) {
+      const box = document.getElementById('biasBox');
+      if (!bias) { box.style.display = 'none'; return; }
+      const hasRisk = Boolean(bias.hasRisk);
+      box.className = 'bias-box' + (hasRisk ? '' : ' safe');
+      const flagged = Array.isArray(bias.flaggedPhrases) && bias.flaggedPhrases.length
+        ? `<div><strong>Cụm từ rủi ro:</strong> ${escapeHtml(bias.flaggedPhrases.join(', '))}</div>` : '';
+      const neutral = bias.neutralRewrite
+        ? `<div style="margin-top:6px;"><strong>Gợi ý khách quan:</strong> ${escapeHtml(bias.neutralRewrite)}</div>` : '';
+      box.innerHTML = `<div><strong>${hasRisk ? 'Cảnh báo thiên kiến:' : 'Kiểm duyệt đạt:'}</strong> ${escapeHtml(bias.summary || '')}</div>${flagged}${neutral}`;
+      box.style.display = 'block';
+    }
+
+    function syncRoleActionButtons() {
+      const isHr = CURRENT_USER && CURRENT_USER.role === 'HR';
+      const isApproved = CURRENT_STATUS === 'Đã duyệt';
+      updateRoleBadge();
+
+      document.getElementById('hrTrackerCard').style.display = isHr ? 'block' : 'none';
+      document.getElementById('btnSendHr').style.display = isHr ? 'none' : '';
+      document.getElementById('btnApprove').style.display = isHr ? '' : 'none';
+
+      const btnPdf = document.getElementById('btnExportPdf');
+      btnPdf.disabled = !isApproved;
+      btnPdf.textContent = isApproved ? 'In / Xuất PDF báo cáo' : '🔒 In / Xuất PDF báo cáo';
+
+      if (isHr) loadHrEvaluations();
+    }
+
+    function setEvaluationState(recordId, status) {
+      CURRENT_RECORD_ID = recordId || '';
+      CURRENT_STATUS = status || 'Chờ duyệt';
+      document.getElementById('resId').textContent = CURRENT_RECORD_ID || '-';
+      document.getElementById('resStatus').textContent = CURRENT_STATUS;
+      syncRoleActionButtons();
+    }
+
+    function submitEvaluation() {
+      if (!CURRENT_USER) {
+        showAlert('Vui lòng đăng nhập trước.', true);
+        return;
+      }
+      const dept = document.getElementById('department').value;
+      const empName = document.getElementById('employeeName').value;
+      if (!dept || !empName) {
+        showAlert('Vui lòng chọn Phòng ban và Tên nhân viên.', true);
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Đang tính điểm & gọi AI...';
+      document.getElementById('alertBox').style.display = 'none';
+
+      const payload = {
+        userRole: CURRENT_USER.role,
+        userEmail: CURRENT_USER.email || '',
+        department: dept,
+        employeeName: empName,
+        role: document.getElementById('role').value,
+        tone: document.getElementById('tone').value,
+        kpiTarget: document.getElementById('kpiTarget').value === '' ? null : Number(document.getElementById('kpiTarget').value),
+        kpiActual: document.getElementById('kpiActual').value === '' ? null : Number(document.getElementById('kpiActual').value),
+        quality: document.getElementById('quality').value,
+        timeliness: document.getElementById('timeliness').value,
+        teamwork: document.getElementById('teamwork').value,
+        managerNotes: document.getElementById('managerNotes').value.trim()
+      };
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Tính điểm & Tạo phản hồi AI';
+          if (!res || !res.ok) {
+            document.getElementById('resultCard').style.display = 'none';
+            showAlert((res && res.error) || 'Không thể xử lý đánh giá.', true);
+            return;
+          }
+          document.getElementById('resKpi').textContent = Number(res.kpiScore).toFixed(2) + '%';
+          document.getElementById('resTotal').textContent = Number(res.totalScore).toFixed(2);
+          document.getElementById('resRating').textContent = res.rating;
+          document.getElementById('aiFeedback').value = res.sbiDraft || res.aiFeedback || '';
+          renderBias(res.biasCheck);
+          renderList('actionPlanList', res.actionPlan);
+          renderList('okrsList', res.okrs);
+          renderList('idpList', res.idp);
+          document.getElementById('resultCard').style.display = 'block';
+          setEvaluationState(res.recordId, 'Chờ duyệt');
+          showAlert('Đã lưu bản nháp (Mã: ' + res.recordId + ' – Chờ duyệt).', false);
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Tính điểm & Tạo phản hồi AI';
+          showAlert('Lỗi hệ thống: ' + err.message, true);
+        })
+        .evaluateAndDraft(payload);
+    }
+
+    function rewriteTone() {
+      const btn = document.getElementById('btnRewrite');
+      btn.disabled = true;
+      btn.textContent = 'Đang viết lại...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Viết lại theo giọng văn';
+          if (!res || !res.ok) { showAlert((res && res.error) || 'Lỗi viết lại.', true); return; }
+          if (res.sbiDraft) document.getElementById('aiFeedback').value = res.sbiDraft;
+          renderBias(res.biasCheck);
+          showAlert('Đã cập nhật bản nháp theo giọng văn.', false);
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Viết lại theo giọng văn';
+          showAlert('Lỗi: ' + err.message, true);
+        })
+        .rewriteFeedbackTone({
+          employeeName: document.getElementById('employeeName').value,
+          department: document.getElementById('department').value,
+          role: document.getElementById('role').value,
+          tone: document.getElementById('tone').value,
+          currentDraft: document.getElementById('aiFeedback').value,
+          managerNotes: document.getElementById('managerNotes').value
+        });
+    }
+
+    function checkBias() {
+      const btn = document.getElementById('btnBias');
+      const text = document.getElementById('aiFeedback').value || document.getElementById('managerNotes').value;
+      btn.disabled = true;
+      btn.textContent = 'Đang kiểm tra...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Kiểm tra thiên kiến';
+          if (!res || !res.ok) { showAlert((res && res.error) || 'Lỗi kiểm tra.', true); return; }
+          renderBias(res.biasCheck);
+          showAlert('Đã kiểm duyệt thiên kiến.', false);
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Kiểm tra thiên kiến';
+          showAlert('Lỗi: ' + err.message, true);
+        })
+        .checkBiasOnly(text);
+    }
+
+    function sendToHrReview() {
+      if (!CURRENT_RECORD_ID) { showAlert('Chưa có mã đánh giá.', true); return; }
+      const btn = document.getElementById('btnSendHr');
+      btn.disabled = true;
+      btn.textContent = 'Đang gửi HR...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Gửi chờ duyệt HR';
+          if (!res || !res.ok) { showAlert((res && res.error) || 'Không gửi được.', true); return; }
+          setEvaluationState(CURRENT_RECORD_ID, 'Chờ duyệt');
+          showAlert('Đã gửi chờ duyệt HR (Mã: ' + CURRENT_RECORD_ID + ').', false);
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Gửi chờ duyệt HR';
+          showAlert('Lỗi: ' + err.message, true);
+        })
+        .submitForHrReview({
+          recordId: CURRENT_RECORD_ID,
+          draftFeedback: document.getElementById('aiFeedback').value
+        });
+    }
+
+    function approveFeedback() {
+      if (!CURRENT_RECORD_ID) { showAlert('Chưa có mã đánh giá.', true); return; }
+      if (!CURRENT_USER || CURRENT_USER.role !== 'HR') {
+        showAlert('Chỉ HR mới được duyệt cuối và mở khóa báo cáo.', true);
+        return;
+      }
+      const btn = document.getElementById('btnApprove');
+      btn.disabled = true;
+      btn.textContent = 'Đang duyệt...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.textContent = 'Duyệt & Mở khóa báo cáo';
+          if (!res || !res.ok) { showAlert((res && res.error) || 'Không thể duyệt.', true); return; }
+          setEvaluationState(CURRENT_RECORD_ID, 'Đã duyệt');
+          showAlert('HR đã duyệt và mở khóa báo cáo (Mã: ' + CURRENT_RECORD_ID + ').', false);
+          loadHrEvaluations();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.textContent = 'Duyệt & Mở khóa báo cáo';
+          showAlert('Lỗi: ' + err.message, true);
+        })
+        .updateEvaluationApproval({
+          recordId: CURRENT_RECORD_ID,
+          actorRole: CURRENT_USER.role,
+          authEmail: CURRENT_USER.email || '',
+          authPin: document.getElementById('loginPin').value.trim(),
+          status: 'Đã duyệt',
+          finalFeedback: document.getElementById('aiFeedback').value
+        });
+    }
+
+    function exportApprovedReport() {
+      if (CURRENT_STATUS !== 'Đã duyệt') {
+        showAlert('Báo cáo đang khóa. Cần HR duyệt trước khi xuất.', true);
+        return;
+      }
+      window.print();
+    }
+
+    function loadHrEvaluations() {
+      if (!CURRENT_USER || CURRENT_USER.role !== 'HR') return;
+      google.script.run
+        .withSuccessHandler(res => {
+          HR_ROWS = (res && res.ok && Array.isArray(res.rows)) ? res.rows : [];
+          const deptSel = document.getElementById('hrFilterDept');
+          const cur = deptSel.value;
+          const depts = [...new Set(HR_ROWS.map(r => r.department).filter(Boolean))].sort();
+          deptSel.innerHTML = '<option value="">Tất cả phòng ban</option>' +
+            depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+          deptSel.value = cur;
+          applyHrFilters();
+        })
+        .withFailureHandler(err => showAlert('Lỗi tải bảng HR: ' + err.message, true))
+        .getEvaluationsForHrAuth(CURRENT_USER);
+    }
+
+    function applyHrFilters() {
+      const dept = document.getElementById('hrFilterDept').value;
+      const rating = document.getElementById('hrFilterRating').value;
+      const status = document.getElementById('hrFilterStatus').value;
+      const q = (document.getElementById('hrFilterSearch').value || '').trim().toLowerCase();
+
+      HR_FILTERED = HR_ROWS.filter(r => {
+        if (dept && r.department !== dept) return false;
+        if (rating && r.rating !== rating) return false;
+        if (status && r.status !== status) return false;
+        if (q && !`${r.recordId} ${r.employeeName} ${r.role}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const n = HR_FILTERED.length;
+      document.getElementById('hrStatCount').textContent = n;
+      document.getElementById('hrStatAvg').textContent = n
+        ? (HR_FILTERED.reduce((s, r) => s + Number(r.totalScore || 0), 0) / n).toFixed(2) : '-';
+      document.getElementById('hrStatApproved').textContent = n
+        ? Math.round((HR_FILTERED.filter(r => r.status === 'Đã duyệt').length / n) * 100) + '%' : '0%';
+      document.getElementById('hrStatLow').textContent = HR_FILTERED.filter(r => r.rating === 'Cần cải thiện').length;
+
+      const tbody = document.getElementById('hrTableBody');
+      if (!n) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#6b7280;">Không có bản ghi phù hợp.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = HR_FILTERED.map(r => `
+        <tr>
+          <td>${escapeHtml(r.recordId)}</td>
+          <td>${escapeHtml(r.department)}</td>
+          <td>${escapeHtml(r.employeeName)}</td>
+          <td style="font-weight:700;">${Number(r.totalScore || 0).toFixed(2)}</td>
+          <td>${escapeHtml(r.rating)}</td>
+          <td>${escapeHtml(r.status)}</td>
+          <td><button type="button" class="btn-outline" onclick="openRecordForReview('${escapeHtml(r.recordId)}')">Nạp duyệt</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function openRecordForReview(recordId) {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res || !res.ok || !res.record) { showAlert((res && res.error) || 'Không tải được.', true); return; }
+          const r = res.record;
+          const deptSelect = document.getElementById('department');
+          if (r.department && ![...deptSelect.options].some(o => o.value === r.department)) {
+            const opt = document.createElement('option');
+            opt.value = r.department;
+            opt.textContent = r.department;
+            deptSelect.appendChild(opt);
+          }
+          deptSelect.value = r.department || '';
+          onDepartmentChange();
+          document.getElementById('employeeName').value = r.employeeName || '';
+          document.getElementById('role').value = r.role || '';
+          document.getElementById('kpiTarget').value = r.kpiTarget ?? '';
+          document.getElementById('kpiActual').value = r.kpiActual ?? '';
+          document.getElementById('quality').value = r.quality ?? '';
+          document.getElementById('timeliness').value = r.timeliness ?? '';
+          document.getElementById('teamwork').value = r.teamwork ?? '';
+          document.getElementById('managerNotes').value = r.managerNotes || '';
+          document.getElementById('aiFeedback').value = r.aiFeedback || '';
+          document.getElementById('resKpi').textContent = Number(r.kpiScore || 0).toFixed(2) + '%';
+          document.getElementById('resTotal').textContent = Number(r.totalScore || 0).toFixed(2);
+          document.getElementById('resRating').textContent = r.rating || '-';
+          document.getElementById('resultCard').style.display = 'block';
+          setEvaluationState(r.recordId, r.status || 'Chờ duyệt');
+          document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+        })
+        .withFailureHandler(err => showAlert('Lỗi nạp bản ghi: ' + err.message, true))
+        .getEvaluationById(recordId);
+    }
+
+    function resetHrFilters() {
+      ['hrFilterDept', 'hrFilterRating', 'hrFilterStatus', 'hrFilterSearch'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      applyHrFilters();
+    }
+
+    function exportHrCsv() {
+      const headers = ['MaDanhGia', 'PhongBan', 'NhanVien', 'TongDiem', 'XepLoai', 'TrangThai', 'NguoiTao'];
+      const lines = [headers.join(',')].concat(
+        HR_FILTERED.map(r => [
+          r.recordId, r.department, r.employeeName, r.totalScore, r.rating, r.status, r.createdBy
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      );
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bao-cao-hr.csv';
+      a.click();
+    }
+  </script>
+</body>
+</html>
