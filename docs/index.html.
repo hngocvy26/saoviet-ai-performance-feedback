@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sao Việt Digital – Cổng đánh giá hiệu suất AI</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a56db;
+      --primary-hover: #1544ad;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    .hero { background: var(--card); border-radius: 16px; padding: 28px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid var(--border); }
+    .tag { display: inline-block; background: #e0e7ff; color: var(--primary); font-weight: 700; font-size: 12px; padding: 5px 12px; border-radius: 999px; }
+    h1 { margin: 12px 0 8px; font-size: 28px; color: #111827; }
+    .lead { margin: 0 0 18px; color: var(--muted); max-width: 720px; }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .btn { display: inline-block; text-decoration: none; font-weight: 600; font-size: 14px; padding: 11px 18px; border-radius: 10px; cursor: pointer; border: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 18px; }
+    .card { background: var(--card); border-radius: 14px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
+    .card p { margin: 0; font-size: 14px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; }
+    .note { margin-top: 14px; font-size: 12px; color: var(--muted); word-break: break-all; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <span class="tag">Sao Việt Digital • Nội bộ 90 nhân sự</span>
+      <h1>AI Performance Feedback Assistant</h1>
+      <p class="lead">
+        Cổng truy cập nhanh cho Web App đánh giá hiệu suất trên iPad &amp; trình duyệt: tính điểm trọng số,
+        kiểm tra thiên kiến, soạn phản hồi SBI/OKRs/IDP và phê duyệt 2 bước (Quản lý → HR).
+      </p>
+      <div class="cta-row">
+        <a id="openAppBtn" class="btn btn-primary" href="https://script.google.com/macros/s/AKfycbzsfsTFEgk6RoSYBH2JKfnk_sIou-UqVOB2A9ahDTWHbZl4K_UCDCVZhuAqqPuSLIsn/exec" target="_blank" rel="noopener">
+          Mở Web App đánh giá (/exec)
+        </a>
+        <button class="btn btn-outline" type="button" onclick="copyLink()">Sao chép link /exec</button>
+      </div>
+      <div class="note" id="copyStatus">
+        URL đích: <code>https://script.google.com/macros/s/AKfycbzsfsTFEgk6RoSYBH2JKfnk_sIou-UqVOB2A9ahDTWHbZl4K_UCDCVZhuAqqPuSLIsn/exec</code>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>1. Quản lý trực tiếp</h2>
+        <p>Đăng nhập theo phòng ban (khóa đúng danh sách nhân sự), nhập KPI &amp; tiêu chí, gọi AI kiểm tra thiên kiến và gửi <code>Chờ duyệt</code>.</p>
+      </div>
+      <div class="card">
+        <h2>2. HR phê duyệt</h2>
+        <p>Lọc toàn bộ <code>Evaluations</code> theo phòng ban/xếp loại/trạng thái, nạp bản ghi rà soát, đổi sang <code>Đã duyệt</code> và mở khóa xuất PDF/CSV.</p>
+      </div>
+      <div class="card">
+        <h2>3. Chống nghẽn AI</h2>
+        <p>Backend tự thử lại lỗi 503/429, chuyển model dự phòng và lưu bản nháp dự phòng nếu máy chủ tạm quá tải.</p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <h2>Danh sách tài khoản test (tab Users)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Họ tên</th>
+              <th>Vai trò</th>
+              <th>Phòng ban</th>
+              <th>PIN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>hr@saoviet.vn</td><td>Lê HR</td><td>HR</td><td>*</td><td>1234</td></tr>
+            <tr><td>ql.sales@saoviet.vn</td><td>Nguyễn Văn A</td><td>Quản lý trực tiếp</td><td>Sales</td><td>1111</td></tr>
+            <tr><td>ql.marketing@saoviet.vn</td><td>Trần Thị B</td><td>Quản lý trực tiếp</td><td>Marketing</td><td>2222</td></tr>
+            <tr><td>ql.tech@saoviet.vn</td><td>Phạm Văn C</td><td>Quản lý trực tiếp</td><td>Technology</td><td>3333</td></tr>
+            <tr><td>ql.accounting@saoviet.vn</td><td>Võ Thị D</td><td>Quản lý trực tiếp</td><td>Accounting</td><td>4444</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const APP_URL = document.getElementById('openAppBtn').href;
+    function copyLink() {
+      const statusEl = document.getElementById('copyStatus');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(APP_URL).then(function () {
+          statusEl.textContent = 'Đã sao chép: ' + APP_URL;
+        }).catch(function () {
+          statusEl.textContent = 'Link: ' + APP_URL;
+        });
+      } else {
+        statusEl.textContent = 'Link: ' + APP_URL;
+      }
+    }
+  </script>
+</body>
+</html>
